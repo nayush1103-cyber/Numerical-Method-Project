@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Algorithm Convergence Visualizer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.26.0/plotly.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#06090f;--bg2:#0b1220;--bg3:#101a2c;--surface:#0d1828;
+  --border:#1a3355;--border2:#254d80;
+  --accent:#00e5ff;--accent2:#7c3aed;--accent3:#f59e0b;
+  --green:#10b981;--red:#ef4444;--orange:#f97316;
+  --text:#b8cce0;--text-dim:#4a6a8a;--text-head:#ddeeff;
+  --glow:0 0 24px rgba(0,229,255,.2);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.04) 3px,rgba(0,0,0,.04) 4px)}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 22px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:200;gap:12px;height:57px}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:grid;place-items:center;font-size:17px;box-shadow:var(--glow)}
+.logo-text{font-size:1rem;font-weight:800;color:var(--text-head);white-space:nowrap}
+.logo-text span{color:var(--accent)}
+.hbtns{display:flex;gap:8px;align-items:center}
+/* KEY LAYOUT FIX */
+.app{display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 57px)}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.main{display:flex;flex-direction:column;overflow:hidden;height:100%}
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg2);padding:0 18px;overflow-x:auto;flex-shrink:0}
+.tab-content{display:none;padding:18px;flex-direction:column;gap:14px;overflow-y:auto;overflow-x:hidden}
+.tab-content.active{display:flex;flex:1;min-height:0}
+/* PANELS */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:7px;padding:9px 13px;background:var(--bg3);border-bottom:1px solid var(--border);font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim)}
+.panel-body{padding:12px;display:flex;flex-direction:column;gap:9px}
+label{font-size:.67rem;color:var(--text-dim);font-weight:700;letter-spacing:.07em;text-transform:uppercase;display:block;margin-bottom:3px}
+input,select{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:.8rem;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,229,255,.1)}
+select option{background:var(--bg2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{padding:9px 15px;border-radius:8px;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:.8rem;cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#0099bb);color:#000;box-shadow:var(--glow)}
+.btn-primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--border2);color:var(--text-head)}
+.btn-warn{background:rgba(249,115,22,.15);color:var(--orange);border:1px solid rgba(249,115,22,.3)}
+.btn-danger{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.28)}
+.btn-full{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important}
+.chip-grid{display:flex;flex-wrap:wrap;gap:5px}
+.chip{padding:3px 9px;border-radius:16px;font-size:.68rem;font-family:'JetBrains Mono',monospace;background:var(--bg3);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;transition:all .14s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.active{background:rgba(0,229,255,.14);border-color:var(--accent);color:var(--accent)}
+.tab{padding:11px 18px;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;transition:all .18s;white-space:nowrap}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:hover:not(.active){color:var(--text)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:10px 15px;background:var(--bg3);border-bottom:1px solid var(--border)}
+.card-title{font-size:.75rem;font-weight:700;color:var(--text-head);letter-spacing:.04em}
+.card-body{padding:10px}
+.charts-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px}
+.stat-label{font-size:.64rem;color:var(--text-dim);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+.stat-value{font-size:1.25rem;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--text-head);word-break:break-all}
+.stat-sub{font-size:.67rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;margin-top:2px}
+.iter-wrap{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.iter-head{display:flex;align-items:center;justify-content:space-between;padding:10px 15px;background:var(--bg3);border-bottom:1px solid var(--border)}
+.iter-scroll{overflow-x:auto;max-height:420px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:.75rem}
+thead{position:sticky;top:0;z-index:10}
+thead th{padding:9px 12px;text-align:right;background:var(--bg3);border-bottom:1px solid var(--border);font-size:.65rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);font-weight:700;white-space:nowrap}
+thead th:first-child{text-align:center}
+tbody tr{border-bottom:1px solid rgba(26,51,85,.45);transition:background .12s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(0,229,255,.05)}
+tbody tr.highlight{background:rgba(0,229,255,.12)!important}
+tbody td{padding:8px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;text-align:right;white-space:nowrap}
+tbody td:first-child{text-align:center;color:var(--text-dim);font-weight:700}
+.conv-badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:.67rem;font-weight:700}
+.conv-ok{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.conv-no{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.28)}
+.conv-na{background:rgba(74,106,138,.12);color:var(--text-dim);border:1px solid var(--border)}
+td.err-low{color:var(--green)!important}
+td.err-med{color:var(--accent3)!important}
+td.err-high{color:var(--red)!important}
+.anim-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.step-lbl{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--text-dim);padding:6px 10px;background:var(--bg3);border-radius:6px;border:1px solid var(--border)}
+.progress-wrap{flex:1;min-width:120px}
+.progress-track{background:var(--bg3);border-radius:4px;height:6px;border:1px solid var(--border);overflow:hidden}
+.progress-fill{background:linear-gradient(90deg,var(--accent),var(--accent2));height:100%;transition:width .2s}
+.alert{padding:9px 13px;border-radius:8px;font-size:.78rem;display:flex;align-items:center;gap:9px}
+.alert-info{background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.2);color:var(--accent)}
+.alert-error{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);color:var(--red)}
+.alert-success{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.2);color:var(--green)}
+.alert-warn{background:rgba(249,115,22,.07);border:1px solid rgba(249,115,22,.2);color:var(--orange)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,229,255,.2);border-top-color:var(--accent);border-radius:50%;animation:sp .55s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+.mdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;flex-shrink:0}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+body.light{--bg:#f2f5fb;--bg2:#fff;--bg3:#e6edf8;--surface:#fff;--border:#c5d5ea;--border2:#96b4d0;--text:#1a2a3a;--text-dim:#5a7080;--text-head:#0a1828}
+@media(max-width:860px){
+  .app{grid-template-columns:1fr;height:auto}
+  .main{height:auto}
+  .tab-content.active{flex:none}
+  .charts-2{grid-template-columns:1fr}
+  .stat-row{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-icon">&#8767;</div>
+    <div class="logo-text">Algorithm<span>Convergence</span></div>
+  </div>
+  <div class="hbtns">
+    <span style="font-size:.68rem;color:var(--green);padding:4px 10px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);border-radius:6px">&#10003; Standalone &mdash; no server needed</span>
+    <button class="btn btn-secondary" style="font-size:.72rem;padding:6px 12px" onclick="toggleTheme()">&#9680; Theme</button>
+  </div>
+</header>
+
+<div class="app">
+<aside class="sidebar">
+  <div class="panel">
+    <div class="panel-head">f(x) Function</div>
+    <div class="panel-body">
+      <div><label>Expression</label><input id="expr" value="x**2 - 4" placeholder="x**2-4, sin(x), exp(x)-3*x"/></div>
+      <div><label>Quick Select</label><div class="chip-grid" id="chips"></div></div>
+      <div class="row2">
+        <div><label>X Min</label><input id="xmin" type="number" value="-5" step="1"/></div>
+        <div><label>X Max</label><input id="xmax" type="number" value="5" step="1"/></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Method &amp; Parameters</div>
+    <div class="panel-body">
+      <div><label>Algorithm</label>
+        <select id="method" onchange="syncMethodUI()">
+          <option value="bisection">Bisection Method</option>
+          <option value="newton_raphson">Newton-Raphson</option>
+          <option value="secant">Secant Method</option>
+          <option value="false_position">False Position (Regula Falsi)</option>
+          <option value="fixed_point">Fixed Point Iteration</option>
+        </select>
+      </div>
+      <div id="p-ab">
+        <div class="row2">
+          <div><label>a (left bound)</label><input id="pa" type="number" value="0" step="0.5"/></div>
+          <div><label>b (right bound)</label><input id="pb" type="number" value="3" step="0.5"/></div>
+        </div>
+      </div>
+      <div id="p-x0" style="display:none"><label>Initial Guess x0</label><input id="px0" type="number" value="3" step="0.1"/></div>
+      <div id="p-x01" style="display:none">
+        <div class="row2">
+          <div><label>x0</label><input id="px00" type="number" value="3" step="0.1"/></div>
+          <div><label>x1</label><input id="px11" type="number" value="4" step="0.1"/></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div><label>Tolerance</label>
+          <select id="tol">
+            <option value="0.001">1e-3</option>
+            <option value="0.0001">1e-4</option>
+            <option value="0.000001" selected>1e-6</option>
+            <option value="0.00000001">1e-8</option>
+            <option value="0.0000000001">1e-10</option>
+          </select>
+        </div>
+        <div><label>Max Iterations</label><input id="maxiter" type="number" value="100" min="5" max="1000"/></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary btn-full" id="run-btn" onclick="runSingle()">
+    <span id="run-spin" style="display:none" class="spin"></span>
+    <span id="run-icon">&#9654;</span>
+    <span id="run-lbl">Run Method</span>
+  </button>
+  <button class="btn btn-warn btn-full" onclick="runAll()">&#9889; Compare All 5 Methods</button>
+  <div id="status-box"></div>
+</aside>
+
+<main class="main">
+  <div class="tabs">
+    <div class="tab active" data-tab="vis"  onclick="openTab('vis')">&#128200; Visualize</div>
+    <div class="tab"        data-tab="iter" onclick="openTab('iter')">&#128203; Iteration Table</div>
+    <div class="tab"        data-tab="anim" onclick="openTab('anim')">&#9654; Animation</div>
+    <div class="tab"        data-tab="cmp"  onclick="openTab('cmp')">&#9889; Compare All</div>
+  </div>
+
+  <!-- VIS TAB -->
+  <div class="tab-content active" id="tab-vis">
+    <div class="stat-row">
+      <div class="stat"><div class="stat-label">Root Found</div><div class="stat-value" id="sv-root">&#8212;</div><div class="stat-sub">f(x) ≈ 0</div></div>
+      <div class="stat"><div class="stat-label">Iterations</div><div class="stat-value" id="sv-iters">&#8212;</div><div class="stat-sub">until tolerance</div></div>
+      <div class="stat"><div class="stat-label">Final Error</div><div class="stat-value" id="sv-err">&#8212;</div><div class="stat-sub">|f(root)|</div></div>
+      <div class="stat"><div class="stat-label">Conv. Rate</div><div class="stat-value" id="sv-rate">&#8212;</div><div class="stat-sub">&#8776;1 linear / &#8776;2 quadratic</div></div>
+    </div>
+    <div class="charts-2">
+      <div class="card">
+        <div class="card-head"><span class="card-title">Function Plot</span><span id="fn-lbl" style="font-size:.68rem;color:var(--text-dim);font-family:monospace"></span></div>
+        <div class="card-body"><div id="plt-fn" style="height:300px"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Convergence &mdash; Error vs Iteration</span><span style="font-size:.68rem;color:var(--text-dim)">log scale</span></div>
+        <div class="card-body"><div id="plt-conv" style="height:300px"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ITER TABLE TAB -->
+  <div class="tab-content" id="tab-iter">
+    <div id="iter-placeholder" class="alert alert-info">Run a method to see the complete iteration-by-iteration table.</div>
+    <div id="iter-wrap" class="iter-wrap" style="display:none">
+      <div class="iter-head">
+        <span class="card-title" id="iter-title">Iteration Table</span>
+        <button class="btn btn-secondary" onclick="exportCSVSingle()" style="font-size:.7rem;padding:5px 10px">&#8595; CSV</button>
+      </div>
+      <div class="iter-scroll"><table><thead id="iter-thead"></thead><tbody id="iter-tbody"></tbody></table></div>
+      <div style="padding:8px 15px;background:var(--bg3);border-top:1px solid var(--border);font-size:.68rem;color:var(--text-dim);font-family:monospace" id="iter-footer"></div>
+    </div>
+  </div>
+
+  <!-- ANIMATION TAB -->
+  <div class="tab-content" id="tab-anim">
+    <div id="anim-placeholder" class="alert alert-info">Run a method first &mdash; then step through each iteration here.</div>
+    <div id="anim-controls" style="display:none;flex-direction:column;gap:14px">
+      <div class="anim-bar">
+        <button class="btn btn-secondary" onclick="animGo(0)">&#9198;</button>
+        <button class="btn btn-secondary" onclick="animStep(-1)">&#9664;</button>
+        <span class="step-lbl" id="albl">Step 1 / &#8212;</span>
+        <button class="btn btn-secondary" onclick="animStep(1)">&#9654;</button>
+        <button class="btn btn-secondary" onclick="animGo(99999)">&#9197;</button>
+        <button class="btn btn-primary" onclick="animPlay()" id="play-btn">&#9205; Play</button>
+        <button class="btn btn-danger" onclick="animPause()" id="pause-btn" style="display:none">&#9208; Pause</button>
+        <div class="progress-wrap"><div class="progress-track"><div class="progress-fill" id="anim-prog" style="width:0%"></div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">Step Detail</span><span class="step-lbl" id="albl2">&#8212;</span></div>
+        <div class="card-body" id="step-detail" style="font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--text);line-height:1.8;padding:14px"></div>
+      </div>
+      <div class="charts-2">
+        <div class="card"><div class="card-head"><span class="card-title">Function &mdash; Current Iterate</span></div><div class="card-body"><div id="plt-afn" style="height:280px"></div></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">Error Accumulation</span></div><div class="card-body"><div id="plt-aerr" style="height:280px"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE TAB -->
+  <div class="tab-content" id="tab-cmp">
+    <div id="cmp-placeholder" class="alert alert-info">Click "Compare All 5 Methods" to run all algorithms side by side.</div>
+    <div id="cmp-results" style="display:none;flex-direction:column;gap:14px">
+      <div class="card"><div class="card-head"><span class="card-title">Error vs Iteration &mdash; All Methods</span></div><div class="card-body"><div id="plt-cmp" style="height:320px"></div></div></div>
+      <div class="charts-2">
+        <div class="card"><div class="card-head"><span class="card-title">Iterations Required</span></div><div class="card-body"><div id="plt-biters" style="height:240px"></div></div></div>
+        <div class="card"><div class="card-head"><span class="card-title">Execution Time (ms)</span></div><div class="card-body"><div id="plt-btime" style="height:240px"></div></div></div>
+      </div>
+      <div class="iter-wrap">
+        <div class="iter-head"><span class="card-title">Comparison Summary</span><button class="btn btn-secondary" onclick="exportCSVAll()" style="font-size:.7rem;padding:5px 10px">&#8595; Export CSV</button></div>
+        <div style="overflow-x:auto">
+          <table><thead><tr><th style="text-align:left">Method</th><th>Root</th><th>Iterations</th><th>Final Error</th><th>Conv. Rate</th><th>Time (ms)</th><th style="text-align:left">Status</th></tr></thead><tbody id="cmp-tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+/* ===== SAFE MATH PARSER (no backend) ===== */
+const MATH_SCOPE={sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,exp:Math.exp,log:Math.log,log10:Math.log10,log2:Math.log2,sqrt:Math.sqrt,abs:Math.abs,ceil:Math.ceil,floor:Math.floor,sign:Math.sign,pow:Math.pow,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,pi:Math.PI,e:Math.E};
+
+function parseF(expr){
+  const e=expr.replace(/\^/g,'**');
+  const keys=Object.keys(MATH_SCOPE),vals=keys.map(k=>MATH_SCOPE[k]);
+  try{
+    const fn=new Function(...keys,'x','"use strict";return ('+e+');');
+    return x=>{try{const v=fn(...vals,x);return isFinite(v)?v:NaN;}catch(err){return NaN;}};
+  }catch(err){throw new Error('Invalid expression: '+err.message);}
+}
+function parseDF(expr,h=1e-7){const f=parseF(expr);return x=>(f(x+h)-f(x-h))/(2*h);}
+function parseG(expr){
+  const f=parseF(expr),df=parseDF(expr);
+  return x=>{const fx=f(x),dfx=df(x),a=1/(Math.abs(dfx)+1e-8);return x-a*fx;};
+}
+function evalCurve(expr,xMin,xMax,n=500){
+  const f=parseF(expr),xs=[],ys=[];
+  for(let i=0;i<n;i++){const x=xMin+(xMax-xMin)*i/(n-1);xs.push(x);const y=f(x);ys.push(isFinite(y)?y:null);}
+  return{x:xs,y:ys};
+}
+
+/* ===== NUMERICAL METHODS ===== */
+function rv(v,d=10){if(v==null)return null;const n=Number(v);if(!isFinite(n))return null;return parseFloat(n.toFixed(d));}
+function convRate(errs){const t=errs.filter(e=>e>0);if(t.length<4)return 0;const r=[];for(let i=1;i<t.length-1;i++){try{const v=Math.log(t[i+1]/t[i])/Math.log(t[i]/t[i-1]);if(v>0&&v<5)r.push(v);}catch(e){}}if(!r.length)return 0;r.sort((a,b)=>a-b);return parseFloat(r[Math.floor(r.length/2)].toFixed(4));}
+
+function mBisection(expr,a,b,tol,mi){
+  const f=parseF(expr),t0=performance.now();
+  let fa=f(a),fb=f(b);
+  if(fa*fb>0)throw new Error('f(a) and f(b) must have opposite signs. f('+a.toFixed(3)+')='+fa.toFixed(3)+', f('+b.toFixed(3)+')='+fb.toFixed(3));
+  const iters=[],errors=[];let root=null,conv=false;
+  for(let n=1;n<=mi;n++){
+    const mid=(a+b)/2,fm=f(mid),err=Math.abs(fm);
+    iters.push({n,a:rv(a),b:rv(b),mid:rv(mid),f_a:rv(fa),f_b:rv(fb),f_mid:rv(fm),error:rv(err),interval_width:rv(b-a),next_bracket:fa*fm<0?'left [a,mid]':'right [mid,b]'});
+    errors.push(err);
+    if(err<tol||(b-a)/2<tol){root=mid;conv=true;break;}
+    fa*fm<0?(b=mid,fb=fm):(a=mid,fa=fm);
+  }
+  if(root===null)root=(a+b)/2;
+  return{method:'bisection',root:rv(root),iterations:iters,errors,num_iterations:iters.length,final_error:rv(errors[errors.length-1]),convergence_rate:convRate(errors),exec_time_ms:parseFloat((performance.now()-t0).toFixed(4)),converged:conv,columns:['n','a','b','mid','f_a','f_b','f_mid','error','interval_width','next_bracket']};
+}
+
+function mNewton(expr,x0,tol,mi){
+  const f=parseF(expr),df=parseDF(expr),t0=performance.now();
+  const iters=[],errors=[];let x=x0,root=null,conv=false;
+  for(let n=1;n<=mi;n++){
+    const fx=f(x),dfx=df(x),err=Math.abs(fx);errors.push(err);
+    if(Math.abs(dfx)<1e-14)throw new Error('Derivative ≈ 0 at x='+x.toFixed(6)+'. Try different initial guess.');
+    const corr=fx/dfx,xn=x-corr;
+    iters.push({n,x_n:rv(x),f_xn:rv(fx),df_xn:rv(dfx),correction:rv(corr),x_next:rv(xn),error:rv(err)});
+    if(err<tol||Math.abs(xn-x)<tol){root=xn;conv=true;break;}
+    x=xn;
+  }
+  if(root===null)root=x;
+  return{method:'newton_raphson',root:rv(root),iterations:iters,errors,num_iterations:iters.length,final_error:rv(errors[errors.length-1]),convergence_rate:convRate(errors),exec_time_ms:parseFloat((performance.now()-t0).toFixed(4)),converged:conv,columns:['n','x_n','f_xn','df_xn','correction','x_next','error']};
+}
+
+function mSecant(expr,x0,x1,tol,mi){
+  const f=parseF(expr),t0=performance.now();
+  const iters=[],errors=[];let root=null,conv=false;
+  for(let n=1;n<=mi;n++){
+    const f0=f(x0),f1=f(x1),err=Math.abs(f1);errors.push(err);
+    const denom=f1-f0;
+    if(Math.abs(denom)<1e-14)throw new Error('Secant denominator ≈ 0. Try different initial guesses.');
+    const x2=x1-f1*(x1-x0)/denom;
+    iters.push({n,x_prev:rv(x0),x_curr:rv(x1),f_prev:rv(f0),f_curr:rv(f1),x_next:rv(x2),error:rv(err)});
+    if(err<tol||Math.abs(x2-x1)<tol){root=x2;conv=true;break;}
+    x0=x1;x1=x2;
+  }
+  if(root===null)root=x1;
+  return{method:'secant',root:rv(root),iterations:iters,errors,num_iterations:iters.length,final_error:rv(errors[errors.length-1]),convergence_rate:convRate(errors),exec_time_ms:parseFloat((performance.now()-t0).toFixed(4)),converged:conv,columns:['n','x_prev','x_curr','f_prev','f_curr','x_next','error']};
+}
+
+function mFalsePos(expr,a,b,tol,mi){
+  const f=parseF(expr),t0=performance.now();
+  let fa=f(a),fb=f(b);
+  if(fa*fb>0)throw new Error('f(a) and f(b) must have opposite signs. f('+a.toFixed(3)+')='+fa.toFixed(3)+', f('+b.toFixed(3)+')='+fb.toFixed(3));
+  const iters=[],errors=[];let root=null,conv=false;
+  for(let n=1;n<=mi;n++){
+    const c=(a*fb-b*fa)/(fb-fa),fc=f(c),err=Math.abs(fc);
+    iters.push({n,a:rv(a),b:rv(b),c:rv(c),f_a:rv(fa),f_b:rv(fb),f_c:rv(fc),error:rv(err),next_bracket:fa*fc<0?'left [a,c]':'right [c,b]'});
+    errors.push(err);
+    if(err<tol){root=c;conv=true;break;}
+    fa*fc<0?(b=c,fb=fc):(a=c,fa=fc);
+  }
+  if(root===null)root=(a*fb-b*fa)/(fb-fa);
+  return{method:'false_position',root:rv(root),iterations:iters,errors,num_iterations:iters.length,final_error:rv(errors[errors.length-1]),convergence_rate:convRate(errors),exec_time_ms:parseFloat((performance.now()-t0).toFixed(4)),converged:conv,columns:['n','a','b','c','f_a','f_b','f_c','error','next_bracket']};
+}
+
+function mFixedPt(expr,x0,tol,mi){
+  const g=parseG(expr),t0=performance.now();
+  const iters=[],errors=[];let x=x0,root=null,conv=false;
+  for(let n=1;n<=mi;n++){
+    const xn=g(x),diff=Math.abs(xn-x);errors.push(diff);
+    iters.push({n,x_n:rv(x),g_xn:rv(xn),abs_diff:rv(diff),error:rv(diff)});
+    if(!isFinite(xn)||Math.abs(xn)>1e10)throw new Error('Fixed-point diverging at x='+xn.toExponential(3));
+    if(diff<tol){root=xn;conv=true;break;}
+    x=xn;
+  }
+  if(root===null)root=x;
+  return{method:'fixed_point',root:rv(root),iterations:iters,errors,num_iterations:iters.length,final_error:rv(errors[errors.length-1]),convergence_rate:convRate(errors),exec_time_ms:parseFloat((performance.now()-t0).toFixed(4)),converged:conv,columns:['n','x_n','g_xn','abs_diff','error']};
+}
+
+function runMethod(m,p){
+  if(m==='bisection')      return mBisection(p.expr,p.a,p.b,p.tol,p.maxIter);
+  if(m==='newton_raphson') return mNewton(p.expr,p.x0,p.tol,p.maxIter);
+  if(m==='secant')         return mSecant(p.expr,p.x0,p.x1,p.tol,p.maxIter);
+  if(m==='false_position') return mFalsePos(p.expr,p.a,p.b,p.tol,p.maxIter);
+  if(m==='fixed_point')    return mFixedPt(p.expr,p.x0,p.tol,p.maxIter);
+  throw new Error('Unknown method: '+m);
+}
+
+/* ===== CONSTANTS ===== */
+const MC={bisection:'#00e5ff',newton_raphson:'#f59e0b',secant:'#10b981',false_position:'#f472b6',fixed_point:'#818cf8'};
+const ML={bisection:'Bisection',newton_raphson:'Newton-Raphson',secant:'Secant',false_position:'False Position',fixed_point:'Fixed Point'};
+const COL={n:'#',a:'a',b:'b',mid:'Midpoint c',f_a:'f(a)',f_b:'f(b)',f_mid:'f(mid)',error:'|f(x)| Error',interval_width:'Interval Width',next_bracket:'Next Bracket',x_n:'xn',f_xn:'f(xn)',df_xn:"f'(xn)",correction:"f/f'",x_next:'xn+1',x_prev:'x(n-1)',x_curr:'xn',f_prev:'f(x(n-1))',f_curr:'f(xn)',c:'c (root est.)',f_c:'f(c)',g_xn:'g(xn)',abs_diff:'|xn+1 - xn|',note:'Note'};
+const EXAMPLES=[{label:'x²-4',expr:'x**2 - 4',a:0,b:3,x0:3,x1:4},{label:'x³-x-2',expr:'x**3 - x - 2',a:1,b:3,x0:1.5,x1:2},{label:'sin(x)',expr:'sin(x)',a:2,b:4,x0:3,x1:3.5},{label:'ex-3x',expr:'exp(x) - 3*x',a:0,b:2,x0:0.5,x1:1},{label:'cos(x)-x',expr:'cos(x) - x',a:0,b:2,x0:0.5,x1:1},{label:'ln(x)-1',expr:'log(x) - 1',a:1,b:4,x0:2.5,x1:3}];
+
+/* ===== STATE ===== */
+let plotXY=null,lastResult=null,allResults=[],animIdx=0,animTimer=null;
+
+/* ===== PLOTLY ===== */
+function pL(ex){
+  const light=document.body.classList.contains('light');
+  const bg=light?'#fff':'#0b1220',gc=light?'#c5d5ea':'#1a3355',tc=light?'#1a2a3a':'#b8cce0';
+  return{paper_bgcolor:bg,plot_bgcolor:bg,font:{family:'JetBrains Mono,monospace',color:tc,size:11},
+    xaxis:{gridcolor:gc,zerolinecolor:gc,linecolor:gc,...(ex&&ex.xaxis||{})},
+    yaxis:{gridcolor:gc,zerolinecolor:gc,linecolor:gc,...(ex&&ex.yaxis||{})},
+    margin:{t:14,b:44,l:56,r:14},legend:{bgcolor:'rgba(0,0,0,0)',font:{size:10}},...(ex||{})};
+}
+const pC={displayModeBar:false,responsive:true};
+function emptyChart(id,xt,yt){Plotly.newPlot(id,[],pL({xaxis:{title:xt},yaxis:{title:yt},annotations:[{x:.5,y:.5,xref:'paper',yref:'paper',text:'Run a method to see results',showarrow:false,font:{color:'#4a6a8a',size:12}}]}),pC);}
+
+/* ===== CHIPS ===== */
+(function(){
+  const w=document.getElementById('chips');
+  EXAMPLES.forEach(ex=>{
+    const c=document.createElement('div');c.className='chip';c.textContent=ex.label;
+    c.onclick=()=>{w.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));c.classList.add('active');
+      document.getElementById('expr').value=ex.expr;document.getElementById('pa').value=ex.a;document.getElementById('pb').value=ex.b;
+      document.getElementById('px0').value=ex.x0;document.getElementById('px00').value=ex.x0;document.getElementById('px11').value=ex.x1;};
+    w.appendChild(c);});
+  w.children[0].click();
+})();
+
+/* ===== UI ===== */
+function syncMethodUI(){
+  const m=document.getElementById('method').value;
+  document.getElementById('p-ab').style.display=['bisection','false_position'].includes(m)?'':'none';
+  document.getElementById('p-x0').style.display=['newton_raphson','fixed_point'].includes(m)?'':'none';
+  document.getElementById('p-x01').style.display=m==='secant'?'':'none';
+}
+
+function openTab(t){
+  document.querySelectorAll('.tab-content').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));
+  const ct=document.getElementById('tab-'+t);if(ct)ct.classList.add('active');
+  document.querySelectorAll('.tab').forEach(e=>{if(e.dataset.tab===t)e.classList.add('active');});
+  setTimeout(()=>{if(ct)ct.querySelectorAll('[id^="plt-"]').forEach(el=>{try{Plotly.Plots.resize(el);}catch(e){}});},40);
+}
+
+function setStatus(html,type){document.getElementById('status-box').innerHTML='<div class="alert alert-'+(type||'info')+'">'+html+'</div>';}
+function clearStatus(){document.getElementById('status-box').innerHTML='';}
+function setLoading(on){
+  document.getElementById('run-spin').style.display=on?'':'none';
+  document.getElementById('run-icon').style.display=on?'none':'';
+  document.getElementById('run-lbl').textContent=on?'Computing...':'Run Method';
+  document.getElementById('run-btn').disabled=on;
+}
+function fmtN(v,d){
+  if(v===null||v===undefined)return '—';
+  const n=Number(v);if(isNaN(n))return String(v);
+  d=d||8;
+  if((Math.abs(n)<0.001&&n!==0)||Math.abs(n)>1e6)return n.toExponential(4);
+  return n.toFixed(d);
+}
+function gP(){
+  return{method:document.getElementById('method').value,expr:document.getElementById('expr').value.trim(),
+    a:parseFloat(document.getElementById('pa').value),b:parseFloat(document.getElementById('pb').value),
+    x0:parseFloat(document.getElementById('px0').value||document.getElementById('px00').value),
+    x1:parseFloat(document.getElementById('px11').value),
+    tol:parseFloat(document.getElementById('tol').value),maxIter:parseInt(document.getElementById('maxiter').value),
+    xMin:parseFloat(document.getElementById('xmin').value),xMax:parseFloat(document.getElementById('xmax').value)};
+}
+
+/* ===== PLOTS ===== */
+function renderFn(id,xy,result,upTo){
+  const t=[];
+  t.push({x:xy.x,y:xy.x.map(()=>0),mode:'lines',line:{color:'rgba(200,220,240,.15)',width:1,dash:'dot'},hoverinfo:'skip',showlegend:false});
+  t.push({x:xy.x,y:xy.y,mode:'lines',name:'f(x)',line:{color:'#00e5ff',width:2.5},connectgaps:false});
+  if(result&&result.iterations.length){
+    const color=MC[result.method]||'#fff';
+    const n=upTo!=null?upTo+1:result.iterations.length;
+    const iters=result.iterations.slice(0,n);
+    const xKey={bisection:'mid',newton_raphson:'x_n',secant:'x_curr',false_position:'c',fixed_point:'x_n'}[result.method]||'x_n';
+    const xs=iters.map(r=>r[xKey]).filter(v=>v!=null);
+    function iY(xv){if(xv==null)return null;const arr=xy.x;let lo=0,hi=arr.length-1;while(lo<hi){const mid=(lo+hi)>>1;arr[mid]<xv?lo=mid+1:hi=mid;}if(lo===0)return xy.y[0];if(lo>=arr.length)return xy.y[arr.length-1];const tt=(xv-arr[lo-1])/(arr[lo]-arr[lo-1]);const y0=xy.y[lo-1],y1=xy.y[lo];if(y0===null||y1===null)return null;return y0+tt*(y1-y0);}
+    const ys=xs.map(iY);
+    xs.forEach((xv,i)=>{const yv=ys[i];if(yv===null)return;t.push({x:[xv,xv],y:[0,yv],mode:'lines',line:{color,width:1,dash:'dot'},hoverinfo:'skip',showlegend:false});});
+    t.push({x:xs,y:ys,mode:'markers+text',name:'Iterates',text:xs.map((_,i)=>i===xs.length-1?'x'+n:''),textposition:'top right',textfont:{color,size:10},marker:{color:xs.map((_,i)=>i===xs.length-1?'#fff':color),size:xs.map((_,i)=>i===xs.length-1?11:7),symbol:'circle',line:{color:'#000',width:1}}});
+    if(result.root!=null&&(upTo===null||upTo===undefined||upTo>=result.iterations.length-1))
+      t.push({x:[result.root],y:[0],mode:'markers',name:'Root',marker:{color:'#fff',size:14,symbol:'star',line:{color,width:2}}});
+  }
+  Plotly.react(id,t,pL({xaxis:{title:'x'},yaxis:{title:'f(x)'}}),pC);
+}
+function renderConv(id,result,upTo){
+  const color=MC[result.method]||'#fff';
+  const n=upTo!=null?upTo+1:result.errors.length;
+  const errs=result.errors.slice(0,n);
+  Plotly.react(id,[{x:errs.map((_,i)=>i+1),y:errs,mode:'lines+markers',name:ML[result.method]||result.method,line:{color,width:2.5},marker:{size:6,color},hovertemplate:'Iter %{x}<br>Error: %{y:.4e}<extra></extra>'}],pL({xaxis:{title:'Iteration',dtick:1},yaxis:{type:'log',title:'|f(xn)| (log scale)'}}),pC);
+}
+function updateStats(res){
+  document.getElementById('sv-root').textContent=res.root!=null?fmtN(res.root):'—';
+  document.getElementById('sv-iters').textContent=res.num_iterations||'—';
+  document.getElementById('sv-err').textContent=res.final_error!=null?Number(res.final_error).toExponential(3):'—';
+  document.getElementById('sv-rate').textContent=res.convergence_rate||'—';
+}
+
+/* ===== ITER TABLE ===== */
+function buildIterTable(result){
+  const cols=result.columns||[];if(!cols.length||!result.iterations.length)return;
+  document.getElementById('iter-thead').innerHTML='<tr>'+cols.map(c=>'<th>'+(COL[c]||c)+'</th>').join('')+'</tr>';
+  const tb=document.getElementById('iter-tbody');tb.innerHTML='';
+  const tol=parseFloat(document.getElementById('tol').value);
+  result.iterations.forEach((row,idx)=>{
+    const tr=document.createElement('tr');
+    if(idx===result.iterations.length-1)tr.classList.add('highlight');
+    tr.innerHTML=cols.map(c=>{
+      const v=row[c];
+      if(c==='n')return '<td>'+v+'</td>';
+      if(c==='next_bracket'||c==='note')return '<td style="text-align:left;color:var(--text-dim)">'+(v||'—')+'</td>';
+      if(c==='error'||c==='abs_diff'){const n=Number(v);let cl='';if(!isNaN(n)){if(n<tol*10)cl='err-low';else if(n<0.01)cl='err-med';else cl='err-high';}return '<td class="'+cl+'">'+fmtN(v,8)+'</td>';}
+      return '<td>'+fmtN(v,8)+'</td>';
+    }).join('');tb.appendChild(tr);});
+  document.getElementById('iter-footer').innerHTML='Stopped at iteration <b>'+result.num_iterations+'</b> &nbsp;|&nbsp; Final error: <b>'+(result.final_error!=null?Number(result.final_error).toExponential(4):'—')+'</b> &nbsp;|&nbsp; Tolerance: <b>'+tol+'</b> &nbsp;|&nbsp; Status: <span style="color:'+(result.converged?'var(--green)':'var(--red)')+'">'+( result.converged?'✓ CONVERGED':'✗ Max iterations reached')+'</span>';
+  document.getElementById('iter-title').textContent='Iteration Table — '+(ML[result.method]||result.method)+' ('+result.num_iterations+' steps)';
+  document.getElementById('iter-placeholder').style.display='none';
+  document.getElementById('iter-wrap').style.display='';
+}
+
+/* ===== RUN SINGLE ===== */
+function runSingle(){
+  const p=gP();if(!p.expr)return setStatus('Please enter a function expression.','error');
+  setLoading(true);clearStatus();
+  try{
+    plotXY=evalCurve(p.expr,p.xMin,p.xMax);
+    const res=runMethod(p.method,p);lastResult=res;
+    document.getElementById('fn-lbl').textContent=p.expr;
+    updateStats(res);renderFn('plt-fn',plotXY,res);renderConv('plt-conv',res);buildIterTable(res);
+    animIdx=0;renderAnimStep(0);
+    document.getElementById('anim-placeholder').style.display='none';
+    document.getElementById('anim-controls').style.display='flex';
+    setStatus(res.converged?'✓ Converged → root ≈ <b>'+fmtN(res.root)+'</b> in <b>'+res.num_iterations+'</b> iterations':'⚠ Did not converge within '+p.maxIter+' iterations.',res.converged?'success':'warn');
+  }catch(e){setStatus('❌ '+e.message,'error');}
+  finally{setLoading(false);}
+}
+
+/* ===== RUN ALL ===== */
+function runAll(){
+  const p=gP();if(!p.expr)return setStatus('Please enter a function expression.','error');
+  setStatus('<span class="spin"></span> &nbsp;Running all 5 methods…','info');
+  try{
+    plotXY=evalCurve(p.expr,p.xMin,p.xMax);
+    allResults=['bisection','newton_raphson','secant','false_position','fixed_point'].map(m=>{
+      try{return runMethod(m,p);}catch(e){return{method:m,root:null,num_iterations:0,final_error:null,convergence_rate:null,exec_time_ms:null,converged:false,error_message:e.message,iterations:[],errors:[],columns:[]};}});
+    renderCompare(allResults);
+    document.getElementById('cmp-placeholder').style.display='none';
+    document.getElementById('cmp-results').style.display='flex';
+    openTab('cmp');clearStatus();
+  }catch(e){setStatus('❌ '+e.message,'error');}
+}
+
+/* ===== COMPARE ===== */
+function renderCompare(res){
+  const tr=res.filter(r=>r.errors&&r.errors.length).map(r=>({x:r.errors.map((_,i)=>i+1),y:r.errors,mode:'lines+markers',name:ML[r.method]||r.method,line:{color:MC[r.method],width:2.2},marker:{size:4}}));
+  Plotly.react('plt-cmp',tr,pL({yaxis:{type:'log',title:'|f(xn)|'},xaxis:{title:'Iteration'},legend:{orientation:'h',y:-0.22}}),pC);
+  const nm=res.map(r=>ML[r.method]),cl=res.map(r=>MC[r.method]);
+  Plotly.react('plt-biters',[{x:nm,y:res.map(r=>r.num_iterations||0),type:'bar',marker:{color:cl},text:res.map(r=>r.num_iterations||'N/A'),textposition:'auto'}],pL({yaxis:{title:'Iterations'},showlegend:false}),pC);
+  Plotly.react('plt-btime',[{x:nm,y:res.map(r=>r.exec_time_ms||0),type:'bar',marker:{color:cl},text:res.map(r=>r.exec_time_ms?r.exec_time_ms.toFixed(3):'N/A'),textposition:'auto'}],pL({yaxis:{title:'ms'},showlegend:false}),pC);
+  const tb=document.getElementById('cmp-tbody');tb.innerHTML='';
+  res.forEach(r=>{const c=MC[r.method]||'#888',tr=document.createElement('tr');
+    tr.innerHTML='<td style="text-align:left"><span class="mdot" style="background:'+c+'"></span>'+(ML[r.method]||r.method)+'</td><td>'+(r.root!=null?fmtN(r.root,6):'—')+'</td><td>'+(r.num_iterations||'—')+'</td><td>'+(r.final_error!=null?Number(r.final_error).toExponential(3):'—')+'</td><td>'+(r.convergence_rate||'—')+'</td><td>'+(r.exec_time_ms!=null?r.exec_time_ms.toFixed(3):'—')+'</td><td style="text-align:left">'+(r.error_message?'<span class="conv-badge conv-no">Failed</span>':r.converged?'<span class="conv-badge conv-ok">Converged</span>':'<span class="conv-badge conv-na">Max iter</span>')+'</td>';
+    tb.appendChild(tr);});
+}
+
+/* ===== ANIMATION ===== */
+function renderAnimStep(idx){
+  if(!lastResult||!plotXY)return;
+  const n=lastResult.iterations.length;idx=Math.max(0,Math.min(idx,n-1));animIdx=idx;
+  const pct=n>1?(idx/(n-1)*100):100;
+  document.getElementById('anim-prog').style.width=pct+'%';
+  document.getElementById('albl').textContent='Step '+(idx+1)+' / '+n;
+  document.getElementById('albl2').textContent='Step '+(idx+1)+' / '+n;
+  renderFn('plt-afn',plotXY,lastResult,idx);renderConv('plt-aerr',lastResult,idx);
+  const row=lastResult.iterations[idx],cols=lastResult.columns||[];
+  const tol=parseFloat(document.getElementById('tol').value);
+  let html=cols.map(c=>{if(c==='n')return '';const v=row[c],lbl=COL[c]||c;
+    const vs=(c==='error'||c==='abs_diff')?'<span style="color:'+(Number(v)<tol*10?'var(--green)':Number(v)<0.01?'var(--accent3)':'var(--red)')+'">'+fmtN(v,10)+'</span>':'<span style="color:var(--text-head)">'+(v!=null?fmtN(v,10):'—')+'</span>';
+    return '<div style="display:flex;gap:12px;border-bottom:1px solid var(--border);padding:3px 0"><span style="color:var(--text-dim);min-width:160px;flex-shrink:0">'+lbl+'</span>'+vs+'</div>';}).join('');
+  const err=row.error||row.abs_diff||0;
+  html+=Number(err)<tol?'<div style="margin-top:8px;color:var(--green);font-weight:700">✓ Error '+Number(err).toExponential(4)+' &lt; tol '+tol+' → CONVERGED</div>':'<div style="margin-top:8px;color:var(--text-dim)">Error '+Number(err).toExponential(4)+' ≥ tol '+tol+' → continue</div>';
+  document.getElementById('step-detail').innerHTML=html;
+}
+function animStep(d){animPause();renderAnimStep(animIdx+d);}
+function animGo(idx){animPause();renderAnimStep(idx);}
+function animPlay(){if(!lastResult)return;document.getElementById('play-btn').style.display='none';document.getElementById('pause-btn').style.display='';animTimer=setInterval(()=>{if(animIdx>=lastResult.iterations.length-1){animPause();return;}renderAnimStep(animIdx+1);},700);}
+function animPause(){clearInterval(animTimer);animTimer=null;document.getElementById('play-btn').style.display='';document.getElementById('pause-btn').style.display='none';}
+
+/* ===== CSV ===== */
+function exportCSVSingle(){if(!lastResult)return;const c=lastResult.columns||[];const rows=[c.map(x=>COL[x]||x)];lastResult.iterations.forEach(r=>rows.push(c.map(x=>r[x]!=null?r[x]:'')));dlCSV(rows,lastResult.method+'_iterations.csv');}
+function exportCSVAll(){if(!allResults.length)return;const rows=[['Method','Root','Iterations','FinalError','ConvergenceRate','TimeMs','Converged']];allResults.forEach(r=>rows.push([r.method,r.root,r.num_iterations,r.final_error,r.convergence_rate,r.exec_time_ms,r.converged]));dlCSV(rows,'comparison_all_methods.csv');}
+function dlCSV(rows,name){const csv=rows.map(r=>r.map(v=>JSON.stringify(v!=null?v:'')).join(',')).join('\n');const a=document.createElement('a');a.href='data:text/csv,'+encodeURIComponent(csv);a.download=name;a.click();}
+
+/* ===== THEME ===== */
+function toggleTheme(){document.body.classList.toggle('light');if(plotXY&&lastResult){renderFn('plt-fn',plotXY,lastResult);renderConv('plt-conv',lastResult);}if(allResults.length)renderCompare(allResults);}
+
+/* ===== INIT ===== */
+(function(){
+  syncMethodUI();
+  emptyChart('plt-fn','x','f(x)');emptyChart('plt-conv','Iteration','|f(xn)|');
+  emptyChart('plt-afn','x','f(x)');emptyChart('plt-aerr','Iteration','Error');
+  emptyChart('plt-cmp','Iteration','Error');emptyChart('plt-biters','Method','Iterations');emptyChart('plt-btime','Method','ms');
+})();
+</script>
+</body>
+</html>
